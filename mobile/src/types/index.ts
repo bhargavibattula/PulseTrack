@@ -1,10 +1,20 @@
-export type Role = 'MANAGER' | 'SUPERVISOR' | 'OPERATOR';
+export type Role = 'ADMIN' | 'SUPERVISOR' | 'OPERATOR';
+
+export type MillCategory = 'APPL' | 'BUTLER_MILL' | 'DESI_MILL' | 'LEGACY';
 
 export interface Unit {
   _id: string;
   name: string;
   code: string;
+  millCategory?: MillCategory;
+  activeWorkflowVersion?: {
+    _id: string;
+    versionNumber: number;
+    status: string;
+  } | string | null;
 }
+
+export type Mill = Unit;
 
 export interface AuthUser {
   id: string;
@@ -12,6 +22,8 @@ export interface AuthUser {
   email: string;
   role: Role;
   unit: string | Unit | null;
+  allowedMills?: Array<string | Unit>;
+  permissions?: string[];
 }
 
 export type SiloStatus = 'EMPTY' | 'FILLING' | 'FULL_SITTING' | 'EMPTYING';
@@ -26,30 +38,52 @@ export interface Silo {
   materialType: string | null;
 }
 
-export interface Intake {
+export interface WorkflowNodeItem {
   _id: string;
-  unit: string | Unit;
-  date: string;
-  vehicleNumber: string;
-  grossWeightKg: number;
-  moisturePct: number;
-  targetMoisturePctUsed: number;
-  moistureDeductionKg: number;
-  adjustedNetWeightKg: number;
-  operator: string;
+  nodeCode: string;
+  label: string;
+  machineNumber: string | null;
+  nodeType: string;
+  clusterGroup: string;
+  stageOrder: number;
+  laneOrder: number;
+  manualStatus: string;
+  currentStockKg?: number;
+  activeLotsCount?: number;
+  idleTimeFormatted?: string;
+  isActive: boolean;
 }
 
-export interface InventoryPool {
+export interface WorkflowConnectionItem {
   _id: string;
-  unit: string | Unit;
-  poolType: 'RAW' | 'DRYING' | 'GOTA' | 'FINISHED';
-  quantityKg: number;
+  sourceNode: string | WorkflowNodeItem;
+  destinationNode: string | WorkflowNodeItem;
+  connectionType: string;
+  allowedMaterialClassifications: string[];
+  materialLabel: string | null;
+  clientStepRef: string;
+  isActive: boolean;
+  verificationStatus: 'VERIFIED' | 'PENDING_CLARIFICATION' | 'STRUCK_OUT_EXCLUDED' | 'DRAFT';
+  clarificationNote?: string | null;
 }
 
-export interface YieldResult {
-  window: '7d' | '30d';
-  unitId: string | null;
-  totalDispatchKg: number;
-  totalIntakeKg: number;
-  yieldPct: number | null;
+export interface ProductionBatchItem {
+  _id: string;
+  batchNumber: string;
+  mill: Unit | string;
+  rawMaterial: {
+    _id: string;
+    code: string;
+    name: string;
+    classification?: string;
+  };
+  initialQtyKg: number;
+  additionalInputQtyKg: number;
+  currentWipQtyKg: number;
+  finishedOutputQtyKg: number;
+  rejectedQtyKg: number;
+  processLossQtyKg: number;
+  returnedQtyKg: number;
+  status: 'ACTIVE' | 'COMPLETED' | 'HOLD' | 'REVERSED';
+  created_at: string;
 }

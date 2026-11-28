@@ -1,24 +1,25 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, ScrollView, RefreshControl } from 'react-native';
+import { View, Text } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import ScreenContainer from '../../components/feedback/ScreenContainer';
 import EmptyState from '../../components/feedback/EmptyState';
+import MillSelector from '../../components/inputs/MillSelector';
 import { api } from '../../services/api';
+import { useMillStore } from '../../store/useMillStore';
 
 export default function InventoryScreen() {
+  const selectedMillId = useMillStore((s) => s.selectedMillId);
   const [stocks, setStocks] = useState<any[]>([]);
-  const [refreshing, setRefreshing] = useState(false);
 
   const loadStock = useCallback(async () => {
+    if (!selectedMillId) return;
     try {
-      const res = await api.get('/dashboard/operator');
+      const res = await api.get(`/dashboard/operator?millId=${selectedMillId}`);
       setStocks(res.data.data?.operationalStock || []);
     } catch {
       // Non-blocking
-    } finally {
-      setRefreshing(false);
     }
-  }, []);
+  }, [selectedMillId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -29,7 +30,8 @@ export default function InventoryScreen() {
   return (
     <ScreenContainer>
       <Text className="text-3xl font-displayExtraBold text-stone-900 mb-2">Live Inventory</Text>
-      <Text className="text-stone-500 font-sans text-sm mb-6">Real-time stock balance calculated from transaction ledger</Text>
+      <Text className="text-stone-500 font-sans text-sm mb-4">Real-time stock balance calculated from transaction ledger</Text>
+      <MillSelector />
       
       {stocks.length === 0 ? (
         <EmptyState 

@@ -105,10 +105,11 @@ async function createTransfer(req, res, next) {
 
 async function listTransfers(req, res, next) {
   try {
+    const requestedMill = req.query.millId || req.query.unit_id || req.user.unit;
     const filter =
-      req.user.role === 'MANAGER'
+      req.user.role === 'ADMIN' && !requestedMill
         ? {}
-        : { $or: [{ sourceUnit: req.user.unit }, { destinationUnit: req.user.unit }] };
+        : { $or: [{ sourceUnit: requestedMill }, { destinationUnit: requestedMill }] };
     const transfers = await InterUnitTransfer.find(filter)
       .populate('sourceUnit destinationUnit initiatedBy')
       .sort({ createdAt: -1 })

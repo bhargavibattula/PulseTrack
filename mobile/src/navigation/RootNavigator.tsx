@@ -6,7 +6,7 @@ import AuthNavigator from './AuthNavigator';
 import SupervisorNavigator from './SupervisorNavigator';
 import OperatorNavigator from './OperatorNavigator';
 
-// Login -> role detection -> route to Supervisor or Operator navigator
+// Login -> role detection -> route to Supervisor/Admin or Operator navigator
 export default function RootNavigator() {
   const user = useAuthStore((s) => s.user);
   const isHydrated = useAuthStore((s) => s.isHydrated);
@@ -24,9 +24,11 @@ export default function RootNavigator() {
     );
   }
 
+  const isSupervisorOrAdmin = user?.role === 'SUPERVISOR' || user?.role === 'ADMIN';
+
   return (
     <NavigationContainer>
-      {!user ? <AuthNavigator /> : user.role === 'SUPERVISOR' ? <SupervisorNavigator /> : <OperatorNavigator />}
+      {!user ? <AuthNavigator /> : isSupervisorOrAdmin ? <SupervisorNavigator /> : <OperatorNavigator />}
     </NavigationContainer>
   );
 }

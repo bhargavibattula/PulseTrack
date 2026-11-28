@@ -1,32 +1,81 @@
 const { Errors } = require('../utils/errors');
 
-// SRS §5 authorization checklist:
-// Roles: SUPERVISOR, OPERATOR (strictly 2 roles)
-// - SUPERVISOR has management capability across their unit (users, config, reports, adjustments, yields)
-// - OPERATOR performs operational transactions within their assigned unit (intake, transfers, yield submissions)
+/**
+ * Checks whether the authenticated user has access to the given mill/unit ID.
+ */
+function userHasMillAccess(user, targetMillId) {
+  if (!user || !targetMillId) return false;
+  if (user.role === 'ADMIN') return true;
+  const target = String(targetMillId);
+  if (user.unit && String(user.unit) === target) return true;
+  if (Array.isArray(user.allowedMills) && user.allowedMills.some((m) => String(m) === target)) {
+    return true;
+  }
+  // If user has no explicit unit or allowedMills restriction (e.g., global supervisor), allow
+  if (!user.unit && (!user.allowedMills || user.allowedMills.length === 0) && user.role === 'SUPERVISOR') {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Resolves the active millId from request (query, params, body, or user default).
+ */
+function resolveMillIdFromReq(req) {
+  return (
+    req.params?.millId ||
+    req.query?.millId ||
+    req.query?.unitId ||
+    req.query?.unit_id ||
+    req.body?.millId ||
+    req.body?.unitId ||
+    req.user?.unit ||
+    (Array.isArray(req.user?.allowedMills) && req.user.allowedMills[0]) ||
+    null
+  );
+}
 
 // Restrict to a set of roles.
 function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.user) return next(Errors.unauthenticated());
-    if (!roles.includes(req.user.role)) return next(Errors.forbidden());
+    // ADMIN implicitly satisfies SUPERVISOR checks unless explicitly excluded
+    const hasRole =
+      roles.includes(req.user.role) ||
+      (req.user.role === 'ADMIN' && roles.includes('SUPERVISOR'));
+    if (!hasRole) return next(Errors.forbidden());
     next();
   };
 }
 
-// Enforce unit-level isolation:
-// Every user can only access resources matching their assigned unit.
-function requireUnitAccess(resolveUnitId) {
+// Restrict to specific granular permissions (ADMIN and SUPERVISOR inherit unit operational permissions).
+function requirePermission(...permissions) {
+  return (req, res, next) => {
+    if (!req.user) return next(Errors.unauthenticated());
+    if (req.user.role === 'ADMIN') return next();
+    const userPerms = req.user.permissions || [];
+    if (req.user.role === 'SUPERVISOR' && userPerms.length === 0) {
+      return next();
+    }
+    const ok = permissions.some((p) => userPerms.includes(p));
+    if (!ok) return next(Errors.forbidden());
+    next();
+  };
+}
+
+// Enforce mill/unit-level isolation on backend routes.
+function requireUnitAccess(resolveUnitId = resolveMillIdFromReq) {
   return async (req, res, next) => {
     try {
       if (!req.user) return next(Errors.unauthenticated());
-      
-      const targetUnitId = await resolveUnitId(req);
-      if (!targetUnitId) return next(Errors.validation('unitId is required.'));
 
-      if (req.user.unit && String(req.user.unit) !== String(targetUnitId)) {
-        return next(Errors.unauthorizedUnit());
+      const targetUnitId = await resolveUnitId(req);
+      if (!targetUnitId) return next(Errors.validation('millId / unitId is required.'));
+
+      if (!userHasMillAccess(req.user, targetUnitId)) {
+        return next(Errors.unauthorizedUnit('You are not authorized to access this mill.'));
       }
+      req.targetMillId = targetUnitId;
       next();
     } catch (err) {
       next(err);
@@ -34,4 +83,10 @@ function requireUnitAccess(resolveUnitId) {
   };
 }
 
-module.exports = { requireRole, requireUnitAccess };
+module.exports = {
+  userHasMillAccess,
+  resolveMillIdFromReq,
+  requireRole,
+  requirePermission,
+  requireUnitAccess,
+};

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import ScreenContainer from '../../components/feedback/ScreenContainer';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -16,6 +16,24 @@ interface MenuItem {
 
 const MENU_ITEMS: MenuItem[] = [
   {
+    title: 'Rejections & Returns',
+    subtitle: 'Rejection tracking & reprocessing routes',
+    screen: 'RejectionReturns',
+    iconProvider: 'feather',
+    iconName: 'alert-triangle',
+    color: '#DC2626',
+    bgColor: '#FEE2E2',
+  },
+  {
+    title: 'Production Reports',
+    subtitle: 'Batch balance, machines, stock & CSV export',
+    screen: 'Reports',
+    iconProvider: 'feather',
+    iconName: 'bar-chart-2',
+    color: '#059669',
+    bgColor: '#D1FAE5',
+  },
+  {
     title: 'Raw Intake Register',
     subtitle: 'Weighbridge receiving & moisture tests',
     screen: 'Intake',
@@ -25,8 +43,26 @@ const MENU_ITEMS: MenuItem[] = [
     bgColor: '#FEF3C7',
   },
   {
+    title: 'Silos & Storage',
+    subtitle: 'Capacity, fill level & dynamic idle time',
+    screen: 'Silos',
+    iconProvider: 'material',
+    iconName: 'silo',
+    color: '#D97706',
+    bgColor: '#FEF3C7',
+  },
+  {
+    title: 'Live Inventory',
+    subtitle: 'Real-time stock balance from ledger',
+    screen: 'Inventory',
+    iconProvider: 'material',
+    iconName: 'package-variant',
+    color: '#2563EB',
+    bgColor: '#DBEAFE',
+  },
+  {
     title: 'By-products Management',
-    subtitle: 'Husk (Bhusa), Powder (Chunni), Tukda',
+    subtitle: 'Husk (Chunni), Tukda, Sortex outputs',
     screen: 'ByProducts',
     iconProvider: 'material',
     iconName: 'recycle-variant',
@@ -35,7 +71,7 @@ const MENU_ITEMS: MenuItem[] = [
   },
   {
     title: 'Inter-Unit Transfers',
-    subtitle: 'Movement between Unit 1, 2 & 3',
+    subtitle: 'Movement between APPL, Butler & Desi',
     screen: 'Transfers',
     iconProvider: 'material',
     iconName: 'swap-horizontal',
@@ -79,7 +115,7 @@ export default function MenuScreen({ navigation }: any) {
       <View className="mb-6">
         <Text className="text-3xl font-displayExtraBold text-stone-900">Operations Hub</Text>
         <Text className="text-stone-500 font-sans text-sm mt-1">
-          Quick access to all mill logging & dispatch modules
+          Porwal Agro mill modules, reports & settings
         </Text>
       </View>
 
@@ -92,8 +128,8 @@ export default function MenuScreen({ navigation }: any) {
             className="bg-white border border-stone-200 p-4 rounded-2xl flex-row items-center justify-between shadow-sm mb-3"
           >
             <View className="flex-row items-center flex-1 mr-3">
-              <View 
-                style={{ backgroundColor: item.bgColor }} 
+              <View
+                style={{ backgroundColor: item.bgColor }}
                 className="w-12 h-12 rounded-xl items-center justify-center mr-3.5"
               >
                 {item.iconProvider === 'feather' ? (
@@ -114,7 +150,7 @@ export default function MenuScreen({ navigation }: any) {
         ))}
       </View>
 
-      <View className="mt-4 p-4 bg-stone-100 rounded-2xl border border-stone-200">
+      <View className="mt-4 p-4 bg-stone-100 rounded-2xl border border-stone-200 mb-6">
         <Text className="text-stone-500 font-sans text-xs text-center">
           Logged in as <Text className="font-sansBold text-stone-700">{user?.name}</Text> ({user?.role})
         </Text>

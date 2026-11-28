@@ -5,7 +5,13 @@ const { Errors } = require('../utils/errors');
 const { ok } = require('../utils/response');
 
 function signTokens(user) {
-  const payload = { sub: user._id, role: user.role, unit: user.unit };
+  const payload = {
+    sub: user._id,
+    role: user.role,
+    unit: user.unit,
+    allowedMills: user.allowedMills || [],
+    permissions: user.permissions || [],
+  };
   const access_token = jwt.sign(payload, process.env.JWT_ACCESS_SECRET || 'dummy_access_secret_change_me', {
     expiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
   });
@@ -31,7 +37,15 @@ async function login(req, res, next) {
     const tokens = signTokens(user);
     return ok(res, {
       ...tokens,
-      user: { id: user._id, name: user.name, email: user.email, role: user.role, unit: user.unit },
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        unit: user.unit,
+        allowedMills: user.allowedMills || [],
+        permissions: user.permissions || [],
+      },
     });
   } catch (err) {
     next(err);
@@ -58,7 +72,6 @@ async function refresh(req, res, next) {
 
 async function logout(req, res, next) {
   try {
-    // Bumping the refresh token version invalidates every outstanding refresh token for this user.
     await User.findByIdAndUpdate(req.user.id, { $inc: { refreshTokenVersion: 1 } });
     return ok(res, { loggedOut: true });
   } catch (err) {
@@ -76,7 +89,7 @@ async function changePassword(req, res, next) {
     if (!validPassword) throw Errors.validation('Current password is incorrect.');
 
     user.passwordHash = await bcrypt.hash(newPassword, 10);
-    user.refreshTokenVersion += 1; // force re-login on other devices
+    user.refreshTokenVersion += 1;
     await user.save();
 
     return ok(res, { changed: true });
@@ -87,7 +100,7 @@ async function changePassword(req, res, next) {
 
 async function me(req, res, next) {
   try {
-    const user = await User.findById(req.user.id).select('-passwordHash').populate('unit');
+    const user = await User.findById(req.user.id).select('-passwordHash').populate('unit allowedMills');
     return ok(res, user);
   } catch (err) {
     next(err);

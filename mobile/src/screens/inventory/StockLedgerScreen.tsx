@@ -1,17 +1,25 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, FlatList, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, FlatList, ActivityIndicator, RefreshControl, TouchableOpacity, Alert } from 'react-native';
 import { api, apiErrorMessage } from '../../services/api';
 import { Feather } from '@expo/vector-icons';
+import MillSelector from '../../components/inputs/MillSelector';
+import { useMillStore } from '../../store/useMillStore';
+import { useAuthStore } from '../../store/useAuthStore';
 
 export default function StockLedgerScreen() {
+  const selectedMillId = useMillStore((s) => s.selectedMillId);
+  const user = useAuthStore((s) => s.user);
+  const canReverse = user?.role === 'SUPERVISOR' || user?.role === 'ADMIN';
+
   const [ledger, setLedger] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchLedger = useCallback(async () => {
+    if (!selectedMillId) return;
     try {
-      const res = await api.get('/stock/ledger');
+      const res = await api.get(`/stock/ledger?millId=${selectedMillId}`);
       setLedger(res.data.data || []);
       setError(null);
     } catch (err) {
@@ -20,11 +28,37 @@ export default function StockLedgerScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [selectedMillId]);
 
   useEffect(() => {
     fetchLedger();
   }, [fetchLedger]);
+
+  const handleReverse = (tx: any) => {
+    Alert.alert(
+      'Reverse Stock Transaction',
+      `Post an offsetting reversal entry for ${tx.quantity} kg (${tx.material?.name})?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reverse',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await api.post('/stock/reverse', {
+                transactionId: tx._id,
+                reason: 'Supervisor reversal from mobile ledger',
+                idempotencyKey: `REV-${tx._id}`,
+              });
+              await fetchLedger();
+            } catch (err) {
+              setError(apiErrorMessage(err));
+            }
+          },
+        },
+      ]
+    );
+  };
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -48,11 +82,17 @@ export default function StockLedgerScreen() {
           </View>
 
           <Text className="font-sansBold text-stone-900 text-sm mt-1.5">
-            {item.location?.name || 'Location'} ({item.location?.code || 'N/A'})
+            {item.workflowNode?.label || item.location?.name || 'Node / Location'}
+            {item.batch?.batchNumber ? ` • ${item.batch.batchNumber}` : ''}
           </Text>
           <Text className="text-stone-500 text-xs mt-0.5 font-sans">
             {item.material?.name || item.material?.code || 'Material'} • By {item.createdBy?.name || 'User'}
           </Text>
+          {canReverse && !item.isReversed && item.transactionType !== 'REVERSAL' && (
+            <TouchableOpacity onPress={() => handleReverse(item)} className="mt-1.5 self-start">
+              <Text className="text-[11px] font-sansBold text-red-600">Reverse Entry</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         <View className="items-end">
@@ -77,7 +117,7 @@ export default function StockLedgerScreen() {
 
   return (
     <View className="flex-1 bg-stone-50 p-6">
-      <View className="flex-row justify-between items-center mb-5">
+      <View className="flex-row justify-between items-center mb-3">
         <View>
           <Text className="text-2xl font-displayExtraBold text-stone-900">Stock Ledger</Text>
           <Text className="text-stone-500 font-sans text-xs">Immutable audit trail of all physical movements</Text>
@@ -86,6 +126,8 @@ export default function StockLedgerScreen() {
           <Feather name="book-open" size={20} color="#F59E0B" />
         </View>
       </View>
+
+      <MillSelector />
 
       {error ? (
         <View className="bg-red-50 p-4 rounded-2xl border border-red-200 mb-4">

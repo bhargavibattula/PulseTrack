@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { api, tokenStorage } from '../services/api';
+import { useMillStore } from './useMillStore';
 import type { AuthUser } from '../types';
 
 interface AuthState {
@@ -11,7 +12,7 @@ interface AuthState {
   hydrate: () => Promise<void>;
 }
 
-export const useAuthStore = create<AuthState>((set, get) => ({
+export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   isLoading: false,
   isHydrated: false,
@@ -21,7 +22,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const { data } = await api.post('/auth/login', { email, password });
       await tokenStorage.setTokens(data.data.access_token, data.data.refresh_token);
-      set({ user: data.data.user });
+      const user = data.data.user;
+      set({ user });
+      const preferredUnit = typeof user?.unit === 'string' ? user.unit : user?.unit?._id;
+      await useMillStore.getState().loadMills(preferredUnit);
     } finally {
       set({ isLoading: false });
     }
@@ -34,6 +38,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // best-effort; clear local session regardless
     }
     await tokenStorage.clear();
+    useMillStore.getState().reset();
     set({ user: null });
   },
 
@@ -42,9 +47,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const token = await tokenStorage.getAccessToken();
       if (!token) return set({ user: null, isHydrated: true });
       const { data } = await api.get('/auth/me');
-      set({ user: data.data, isHydrated: true });
+      const user = data.data;
+      set({ user, isHydrated: true });
+      const preferredUnit = typeof user?.unit === 'string' ? user.unit : user?.unit?._id;
+      await useMillStore.getState().loadMills(preferredUnit);
     } catch {
       await tokenStorage.clear();
+      useMillStore.getState().reset();
       set({ user: null, isHydrated: true });
     }
   },

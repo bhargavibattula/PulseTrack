@@ -1,14 +1,15 @@
 const Dispatch = require('../models/Dispatch');
-// Removed inventoryService require
 const { writeAudit } = require('../services/auditService');
+const { userHasMillAccess } = require('../middleware/authorize');
 const { ok, created } = require('../utils/response');
 const { Errors } = require('../utils/errors');
 
 async function createDispatch(req, res, next) {
   try {
-    const unit = req.user.role === 'MANAGER' ? req.body.unitId : req.user.unit;
+    const unit = req.body.millId || req.body.unitId || req.user.unit;
     const { truckNumber, product, quantityKg, destinationReference } = req.body;
     if (!unit || quantityKg == null) throw Errors.validation('unitId and quantityKg are required.');
+    if (!userHasMillAccess(req.user, unit)) throw Errors.unauthorizedUnit();
 
     const Location = require('../models/Location');
     const Material = require('../models/Material');
@@ -59,8 +60,11 @@ async function createDispatch(req, res, next) {
 
 async function listDispatch(req, res, next) {
   try {
-    const filter = req.user.role === 'MANAGER' ? {} : { unit: req.user.unit };
-    if (req.query.unit_id && req.user.role === 'MANAGER') filter.unit = req.query.unit_id;
+    const requestedMill = req.query.millId || req.query.unit_id || req.user.unit;
+    if (requestedMill && !userHasMillAccess(req.user, requestedMill)) {
+      throw Errors.unauthorizedUnit();
+    }
+    const filter = requestedMill ? { unit: requestedMill } : req.user.role === 'ADMIN' ? {} : { unit: req.user.unit };
     const dispatches = await Dispatch.find(filter).populate('unit operator').sort({ date: -1 }).limit(100);
     return ok(res, dispatches);
   } catch (err) {

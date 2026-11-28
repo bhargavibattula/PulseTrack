@@ -1,13 +1,28 @@
 const express = require('express');
-const { intakeReport, inventoryReport, productionReport, dispatchReport } = require('../controllers/reportController');
+const {
+  intakeReport,
+  inventoryReport,
+  productionReport,
+  dispatchReport,
+  batchProductionReport,
+  machineThroughputReport,
+  rejectionAndReturnReport,
+  intermediateInventoryReport,
+} = require('../controllers/reportController');
 const { requireAuth } = require('../middleware/auth');
-const { requireRole } = require('../middleware/authorize');
+const { requireRole, requireUnitAccess } = require('../middleware/authorize');
 
 const router = express.Router();
 
-router.get('/intake', requireAuth, requireRole('SUPERVISOR'), intakeReport);
-router.get('/inventory', requireAuth, requireRole('SUPERVISOR'), inventoryReport);
-router.get('/production', requireAuth, requireRole('SUPERVISOR'), productionReport);
-router.get('/dispatch', requireAuth, requireRole('SUPERVISOR'), dispatchReport);
+router.use(requireAuth);
+router.get('/intake', requireRole('SUPERVISOR', 'ADMIN'), requireUnitAccess(), intakeReport);
+router.get('/inventory', requireRole('SUPERVISOR', 'ADMIN'), requireUnitAccess(), inventoryReport);
+router.get('/production', requireRole('SUPERVISOR', 'ADMIN'), requireUnitAccess(), productionReport);
+router.get('/dispatch', requireRole('SUPERVISOR', 'ADMIN'), requireUnitAccess(), dispatchReport);
+
+router.get('/batches', requireRole('SUPERVISOR', 'OPERATOR', 'ADMIN'), requireUnitAccess(), batchProductionReport);
+router.get('/machines', requireRole('SUPERVISOR', 'OPERATOR', 'ADMIN'), requireUnitAccess(), machineThroughputReport);
+router.get('/rejections-returns', requireRole('SUPERVISOR', 'OPERATOR', 'ADMIN'), requireUnitAccess(), rejectionAndReturnReport);
+router.get('/intermediate-inventory', requireRole('SUPERVISOR', 'OPERATOR', 'ADMIN'), requireUnitAccess(), intermediateInventoryReport);
 
 module.exports = router;

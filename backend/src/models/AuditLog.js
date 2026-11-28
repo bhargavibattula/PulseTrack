@@ -4,12 +4,13 @@ const mongoose = require('mongoose');
 const auditLogSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    action: { type: String, required: true }, // e.g. INTAKE_CREATED, SILO_STATUS_CHANGED, ...
+    action: { type: String, required: true },
     entityType: { type: String, required: true },
     entityId: { type: mongoose.Schema.Types.ObjectId, required: true },
     previousValue: { type: mongoose.Schema.Types.Mixed, default: null },
     newValue: { type: mongoose.Schema.Types.Mixed, default: null },
-    unit: { type: mongoose.Schema.Types.ObjectId, ref: 'Unit', required: true },
+    unit: { type: mongoose.Schema.Types.ObjectId, ref: 'Unit', default: null },
+    reason: { type: String, default: null },
   },
   { timestamps: true }
 );

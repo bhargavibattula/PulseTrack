@@ -31,11 +31,14 @@ async function previewIntake(req, res, next) {
   }
 }
 
+const { userHasMillAccess } = require('../middleware/authorize');
+
 async function createIntake(req, res, next) {
   try {
-    const { unitId, vehicleNumber, supplierReference, grossWeightKg, moisturePct } = req.body;
-    const unit = req.user.role === 'MANAGER' ? unitId : req.user.unit;
-    if (!unit) throw Errors.validation('unitId is required.');
+    const { unitId, millId, vehicleNumber, supplierReference, grossWeightKg, moisturePct } = req.body;
+    const unit = millId || unitId || req.user.unit;
+    if (!unit) throw Errors.validation('unitId / millId is required.');
+    if (!userHasMillAccess(req.user, unit)) throw Errors.unauthorizedUnit();
     if (!vehicleNumber || grossWeightKg == null || moisturePct == null) {
       throw Errors.validation('vehicleNumber, grossWeightKg, moisturePct are required.');
     }
@@ -104,8 +107,11 @@ async function createIntake(req, res, next) {
 
 async function listIntake(req, res, next) {
   try {
-    const filter = req.user.role === 'MANAGER' ? {} : { unit: req.user.unit };
-    if (req.query.unit_id && req.user.role === 'MANAGER') filter.unit = req.query.unit_id;
+    const requestedMill = req.query.millId || req.query.unit_id || req.user.unit;
+    if (requestedMill && !userHasMillAccess(req.user, requestedMill)) {
+      throw Errors.unauthorizedUnit();
+    }
+    const filter = requestedMill ? { unit: requestedMill } : req.user.role === 'ADMIN' ? {} : { unit: req.user.unit };
     if (req.query.from || req.query.to) {
       filter.date = {};
       if (req.query.from) filter.date.$gte = new Date(req.query.from);
@@ -123,7 +129,7 @@ async function getIntake(req, res, next) {
   try {
     const intake = await Intake.findById(req.params.id).populate('unit operator');
     if (!intake) throw Errors.notFound('Intake record not found.');
-    if (req.user.role !== 'MANAGER' && String(intake.unit._id) !== String(req.user.unit)) {
+    if (!userHasMillAccess(req.user, intake.unit._id || intake.unit)) {
       throw Errors.unauthorizedUnit();
     }
     return ok(res, intake);

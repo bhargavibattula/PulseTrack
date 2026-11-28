@@ -5,6 +5,6 @@ const { requireRole } = require('../middleware/authorize');
 
 const router = express.Router();
 
-router.post('/', requireAuth, requireRole('OPERATOR', 'SUPERVISOR', 'MANAGER'), recordMovement);
+router.post('/', requireAuth, requireRole('OPERATOR', 'SUPERVISOR', 'ADMIN'), recordMovement);
 
 module.exports = router;

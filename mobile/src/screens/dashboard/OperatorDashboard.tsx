@@ -1,8 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, RefreshControl, TouchableOpacity } from 'react-native';
 import { api, apiErrorMessage } from '../../services/api';
-import { Feather, FontAwesome5 } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import MillSelector from '../../components/inputs/MillSelector';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useMillStore } from '../../store/useMillStore';
 
 export default function OperatorDashboard({ navigation }: any) {
   const [data, setData] = useState<any>(null);
@@ -11,10 +13,12 @@ export default function OperatorDashboard({ navigation }: any) {
   const [refreshing, setRefreshing] = useState(false);
   const logout = useAuthStore((s) => s.logout);
   const user = useAuthStore((s) => s.user);
+  const selectedMillId = useMillStore((s) => s.selectedMillId);
 
   const fetchDashboard = useCallback(async () => {
+    if (!selectedMillId) return;
     try {
-      const res = await api.get('/dashboard/operator');
+      const res = await api.get(`/dashboard/operator?millId=${selectedMillId}`);
       setData(res.data.data);
       setError(null);
     } catch (err) {
@@ -23,7 +27,7 @@ export default function OperatorDashboard({ navigation }: any) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [selectedMillId]);
 
   useEffect(() => {
     fetchDashboard();
@@ -34,7 +38,7 @@ export default function OperatorDashboard({ navigation }: any) {
     fetchDashboard();
   };
 
-  if (loading) {
+  if (loading && !data) {
     return (
       <View className="flex-1 items-center justify-center bg-stone-50">
         <ActivityIndicator size="large" color="#F59E0B" />
@@ -42,106 +46,148 @@ export default function OperatorDashboard({ navigation }: any) {
     );
   }
 
-  if (error) {
-    return (
-      <View className="flex-1 items-center justify-center bg-stone-50 p-4">
-        <Feather name="alert-circle" size={48} color="#dc2626" />
-        <Text className="text-red-600 mt-4 text-center">{error}</Text>
-      </View>
-    );
-  }
+  const ov = data?.millOverview;
 
   return (
-    <ScrollView 
+    <ScrollView
       className="flex-1 bg-stone-50"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      <View className="p-6 pt-10 bg-white border-b border-stone-200 flex-row justify-between items-center">
-        <View>
-          <Text className="text-3xl font-displayExtraBold text-stone-900">Operator</Text>
-          <Text className="text-stone-500 font-sansMedium text-sm mt-0.5">{user?.name || 'Production Floor'}</Text>
+      <View className="p-6 pt-10 bg-white border-b border-stone-200">
+        <View className="flex-row justify-between items-center mb-3">
+          <View>
+            <Text className="text-3xl font-displayExtraBold text-stone-900">Porwal Agro</Text>
+            <Text className="text-stone-500 font-sansMedium text-sm mt-0.5">
+              {user?.name || 'Production Floor'}
+            </Text>
+          </View>
+          <TouchableOpacity
+            onPress={logout}
+            className="bg-stone-100 p-2.5 rounded-full border border-stone-200"
+          >
+            <Feather name="log-out" size={18} color="#57534E" />
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity 
-          onPress={logout} 
-          className="bg-stone-100 p-2.5 rounded-full border border-stone-200"
-        >
-          <Feather name="log-out" size={18} color="#57534E" />
-        </TouchableOpacity>
+        <MillSelector />
       </View>
 
-      <View className="p-6 space-y-6">
+      <View className="p-6 space-y-5">
+        {error && (
+          <View className="bg-red-50 border border-red-200 p-3 rounded-2xl">
+            <Text className="text-red-700 text-xs font-sans">{error}</Text>
+          </View>
+        )}
 
         {/* Quick Action Shortcuts */}
-        <View className="flex-row space-x-3 mb-2">
-          <TouchableOpacity 
-            onPress={() => navigation.navigate('Processing')}
-            className="flex-1 bg-amber-500 p-4 rounded-2xl shadow-sm flex-row items-center justify-between"
+        <View className="flex-row flex-wrap justify-between">
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Transfer')}
+            className="w-[48%] bg-amber-500 p-4 rounded-2xl shadow-sm mb-3"
           >
-            <View>
-              <Text className="text-white font-sansBold text-base">New Transfer</Text>
-              <Text className="text-amber-100 text-xs font-sans">Record Input</Text>
-            </View>
-            <Feather name="plus-circle" size={20} color="#fff" />
+            <MaterialCommunityIcons name="swap-horizontal" size={20} color="#fff" />
+            <Text className="text-white font-sansBold text-base mt-2">Move Material</Text>
+            <Text className="text-amber-100 text-xs font-sans">Workflow Transfer</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity 
-            onPress={() => navigation.navigate('Yield')}
-            className="flex-1 bg-white border border-stone-200 p-4 rounded-2xl shadow-sm flex-row items-center justify-between"
+          <TouchableOpacity
+            onPress={() => navigation.navigate('NewBatch')}
+            className="w-[48%] bg-stone-900 p-4 rounded-2xl shadow-sm mb-3"
           >
-            <View>
-              <Text className="text-stone-800 font-sansBold text-base">Lab Yield</Text>
-              <Text className="text-stone-400 text-xs font-sans">Submit Lab %</Text>
-            </View>
-            <FontAwesome5 name="flask" size={18} color="#F59E0B" />
+            <Feather name="plus-circle" size={20} color="#fff" />
+            <Text className="text-white font-sansBold text-base mt-2">New Batch</Text>
+            <Text className="text-stone-400 text-xs font-sans">Raw Intake Lot</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Workflow')}
+            className="w-[48%] bg-white border border-stone-200 p-4 rounded-2xl shadow-sm mb-3"
+          >
+            <MaterialCommunityIcons name="sitemap" size={20} color="#D97706" />
+            <Text className="text-stone-800 font-sansBold text-base mt-2">Workflow Map</Text>
+            <Text className="text-stone-400 text-xs font-sans">Inspect Machines</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Yield')}
+            className="w-[48%] bg-white border border-stone-200 p-4 rounded-2xl shadow-sm mb-3"
+          >
+            <Feather name="percent" size={20} color="#059669" />
+            <Text className="text-stone-800 font-sansBold text-base mt-2">Lab Yield</Text>
+            <Text className="text-stone-400 text-xs font-sans">Submit Lab %</Text>
           </TouchableOpacity>
         </View>
-        
-        {/* Pending Lab Entries Section */}
+
+        {/* Mill Overview Summary */}
+        {ov && (
+          <View className="bg-white border border-stone-200 rounded-2xl p-4 shadow-sm">
+            <Text className="text-xs font-sansBold text-stone-400 uppercase mb-2">
+              {ov.mill?.name} • Live Snapshot
+            </Text>
+            <View className="flex-row justify-between">
+              <View>
+                <Text className="text-[10px] text-stone-400 font-sans">Active Batches</Text>
+                <Text className="text-base font-displayBold text-stone-900">{ov.activeBatchesCount}</Text>
+              </View>
+              <View>
+                <Text className="text-[10px] text-stone-400 font-sans">WIP</Text>
+                <Text className="text-base font-displayBold text-amber-600">{ov.wipQtyKg?.toLocaleString()} kg</Text>
+              </View>
+              <View>
+                <Text className="text-[10px] text-stone-400 font-sans">Finished</Text>
+                <Text className="text-base font-displayBold text-emerald-700">{ov.finishedOutputKg?.toLocaleString()} kg</Text>
+              </View>
+              <View>
+                <Text className="text-[10px] text-stone-400 font-sans">Rejected</Text>
+                <Text className="text-base font-displayBold text-red-600">{ov.rejectedQtyKg?.toLocaleString()} kg</Text>
+              </View>
+            </View>
+          </View>
+        )}
+
+        {/* Active Batches */}
         <View>
           <View className="flex-row justify-between items-center mb-3">
-            <Text className="text-[13px] font-sansBold text-stone-500 uppercase tracking-wide">Pending Lab Yields</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Yield')}>
-              <Text className="text-amber-600 font-sansBold text-xs">Submit Lab →</Text>
+            <Text className="text-[13px] font-sansBold text-stone-500 uppercase tracking-wide">
+              Active Mill Batches
+            </Text>
+            <TouchableOpacity onPress={() => navigation.navigate('Batches')}>
+              <Text className="text-amber-600 font-sansBold text-xs">View All →</Text>
             </TouchableOpacity>
           </View>
-
-          {data?.pendingLabEntries?.length > 0 ? (
-            data.pendingLabEntries.map((entry: any) => (
-              <TouchableOpacity 
-                key={entry._id} 
-                onPress={() => navigation.navigate('Yield')}
-                className="bg-white p-4 rounded-2xl mb-3 shadow-sm border border-stone-200 flex-row justify-between items-center"
+          {data?.activeBatches?.length > 0 ? (
+            data.activeBatches.map((b: any) => (
+              <TouchableOpacity
+                key={b._id}
+                onPress={() => navigation.navigate('BatchDetail', { batchId: b._id })}
+                className="bg-white p-4 rounded-2xl mb-2.5 border border-stone-200 flex-row justify-between items-center"
               >
-                <View className="flex-1 mr-2.5">
-                  <Text className="font-sansBold text-stone-900">Ref: {entry._id.substring(0,6)}</Text>
-                  <Text className="text-stone-500 text-sm mt-0.5 font-sans">
-                    Input Qty: <Text className="font-sansBold text-stone-800">{entry.processingQty.toLocaleString()} kg</Text>
-                  </Text>
-                  <Text className="text-stone-400 text-xs mt-0.5 font-sans" numberOfLines={2}>
-                    {entry.process?.name || 'Process'} • Source: {entry.sourceLocation?.code || entry.sourceLocation?.name || 'N/A'}
+                <View>
+                  <Text className="font-sansBold text-stone-900 text-sm">{b.batchNumber}</Text>
+                  <Text className="text-stone-400 text-xs font-sans">
+                    {b.rawMaterial?.name} • WIP: {b.currentWipQtyKg} kg
                   </Text>
                 </View>
-                <View className="bg-amber-500/10 px-2.5 py-1.5 rounded-full self-center">
-                  <Text className="text-amber-700 text-[11px] font-sansBold">AWAITING YIELD</Text>
-                </View>
+                <Feather name="chevron-right" size={18} color="#A8A29E" />
               </TouchableOpacity>
             ))
           ) : (
             <View className="bg-white border border-stone-200 p-4 rounded-2xl items-center">
-              <Text className="text-stone-400 font-sans text-sm">No pending lab entries.</Text>
+              <Text className="text-stone-400 font-sans text-xs">No active batches in this mill.</Text>
             </View>
           )}
         </View>
 
-        {/* Operational Stock Summary Section */}
+        {/* Operational Stock Summary */}
         <View>
-          <Text className="text-[13px] font-sansBold text-stone-500 uppercase tracking-wide mb-3">Operational Stock Summary</Text>
+          <Text className="text-[13px] font-sansBold text-stone-500 uppercase tracking-wide mb-3">
+            Operational Stock Summary
+          </Text>
           <View className="flex-row flex-wrap justify-between">
             {data?.operationalStock?.length > 0 ? (
               data.operationalStock.map((stock: any, index: number) => (
                 <View key={index} className="bg-white w-[48%] p-3.5 rounded-2xl mb-3 shadow-sm border border-stone-200">
                   <Text className="text-stone-400 text-[10px] uppercase font-sansBold tracking-wider mb-1" numberOfLines={1}>
-                    {stock.materialCode || stock.materialName || stock.materialId?.substring(0,6)}
+                    {stock.materialCode || stock.materialName}
                   </Text>
                   <Text className="text-xl font-displayBold text-amber-600" numberOfLines={1} adjustsFontSizeToFit>
                     {stock.netQuantity.toLocaleString()} <Text className="text-xs font-sans text-stone-400">{stock.unitOfMeasure || 'kg'}</Text>
@@ -155,7 +201,6 @@ export default function OperatorDashboard({ navigation }: any) {
             )}
           </View>
         </View>
-
       </View>
     </ScrollView>
   );

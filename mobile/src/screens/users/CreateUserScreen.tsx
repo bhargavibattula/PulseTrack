@@ -6,6 +6,7 @@ import ErrorBanner from '../../components/feedback/ErrorBanner';
 import { api, apiErrorMessage } from '../../services/api';
 import { Feather } from '@expo/vector-icons';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useMillStore } from '../../store/useMillStore';
 
 export default function CreateUserScreen({ navigation }: any) {
   const [name, setName] = useState('');
@@ -16,6 +17,7 @@ export default function CreateUserScreen({ navigation }: any) {
   const [error, setError] = useState<string | null>(null);
 
   const currentUser = useAuthStore((s) => s.user);
+  const selectedMillId = useMillStore((s) => s.selectedMillId);
 
   const handleCreate = async () => {
     setError(null);
@@ -26,12 +28,13 @@ export default function CreateUserScreen({ navigation }: any) {
 
     setLoading(true);
     try {
+      const fallbackUnit = typeof currentUser?.unit === 'object' && currentUser?.unit !== null ? (currentUser.unit as any)._id : currentUser?.unit;
       await api.post('/users', {
         name,
         email,
         password,
         role,
-        unitId: (typeof currentUser?.unit === 'object' && currentUser?.unit !== null ? (currentUser.unit as any)._id : currentUser?.unit)
+        unitId: selectedMillId || fallbackUnit,
       });
 
       Alert.alert('Success', `User profile created for ${name} (${role})! They can now log in.`, [

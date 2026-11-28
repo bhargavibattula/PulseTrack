@@ -21,6 +21,8 @@ const productionRoutes = require('./routes/productionRoutes');
 const stockRoutes = require('./routes/stockRoutes');
 const masterDataRoutes = require('./routes/masterDataRoutes');
 const siloRoutes = require('./routes/siloRoutes');
+const workflowRoutes = require('./routes/workflowRoutes');
+const batchRoutes = require('./routes/batchRoutes');
 
 const app = express();
 
@@ -40,6 +42,8 @@ app.use('/api/v1/master-data', masterDataRoutes);
 app.use('/api/v1/production', productionRoutes);
 app.use('/api/v1/stock', stockRoutes);
 app.use('/api/v1/silos', siloRoutes);
+app.use('/api/v1/workflows', workflowRoutes);
+app.use('/api/v1/batches', batchRoutes);
 
 app.use('/api/v1/shifts', shiftRoutes);
 app.use('/api/v1/transfers', transferRoutes);
@@ -55,6 +59,12 @@ app.use((req, res, next) => next(Errors.notFound(`No route for ${req.method} ${r
 
 // Central error handler — every ApiError becomes a consistent { data:null, error:{code,message} } body.
 app.use((err, req, res, next) => {
+  if (err && (err.code === 112 || err.codeName === 'WriteConflict' || err.errorLabelSet?.has?.('TransientTransactionError'))) {
+    return res.status(409).json({
+      data: null,
+      error: { code: 'CONFLICT', message: 'Concurrent stock or batch update detected. Please retry.' },
+    });
+  }
   const status = err.status || 500;
   const code = err.code || 'INTERNAL_ERROR';
   if (status === 500) console.error(err);
