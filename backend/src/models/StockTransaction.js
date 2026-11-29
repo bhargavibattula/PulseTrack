@@ -35,7 +35,7 @@ const stockTransactionSchema = new mongoose.Schema(
     referenceId: { type: mongoose.Schema.Types.ObjectId, required: true },
     reversalOfTransaction: { type: mongoose.Schema.Types.ObjectId, ref: 'StockTransaction', default: null },
     isReversed: { type: Boolean, default: false },
-    idempotencyKey: { type: String, default: null },
+    idempotencyKey: { type: String, default: undefined },
     reason: { type: String, default: null },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   },

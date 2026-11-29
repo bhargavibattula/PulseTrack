@@ -47,7 +47,7 @@ const batchProcessingEventSchema = new mongoose.Schema(
     returnedQtyKg: { type: mongoose.Schema.Types.Decimal128, default: () => mongoose.Types.Decimal128.fromString('0.000') },
     moisturePct: { type: Number, default: null },
     remarks: { type: String, default: null },
-    idempotencyKey: { type: String, default: null },
+    idempotencyKey: { type: String, default: undefined },
     reversalOfEvent: { type: mongoose.Schema.Types.ObjectId, ref: 'BatchProcessingEvent', default: null },
     isReversed: { type: Boolean, default: false },
     operator: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },

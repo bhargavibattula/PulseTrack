@@ -138,7 +138,7 @@ async function createBatchFromIntake({
           ],
           moisturePct,
           remarks: notes || 'Raw material batch intake',
-          idempotencyKey: idempotencyKey || null,
+          idempotencyKey: idempotencyKey || undefined,
           operator: userId,
         },
       ],
@@ -158,7 +158,7 @@ async function createBatchFromIntake({
           transactionType: 'INTAKE',
           referenceType: 'BatchProcessingEvent',
           referenceId: event._id,
-          idempotencyKey: idempotencyKey ? `${idempotencyKey}-IN` : null,
+          idempotencyKey: idempotencyKey ? `${idempotencyKey}-IN` : undefined,
           createdBy: userId,
         },
       ],
@@ -374,7 +374,7 @@ async function executeBatchEvent({
         transactionType: eventType === 'REJECTION' ? 'REJECTION' : eventType === 'RETURN' ? 'RETURN' : 'TRANSFER',
         referenceType: 'BatchProcessingEvent',
         referenceId: primaryBatch._id, // updated to event._id below
-        idempotencyKey: idempotencyKey ? `${idempotencyKey}-OUT-${i}` : null,
+        idempotencyKey: idempotencyKey ? `${idempotencyKey}-OUT-${i}` : undefined,
         createdBy: userId,
       });
     }
@@ -467,7 +467,7 @@ async function executeBatchEvent({
         transactionType: txType,
         referenceType: 'BatchProcessingEvent',
         referenceId: eventId,
-        idempotencyKey: idempotencyKey ? `${idempotencyKey}-IN-${j}` : null,
+        idempotencyKey: idempotencyKey ? `${idempotencyKey}-IN-${j}` : undefined,
         createdBy: userId,
       });
 
@@ -536,7 +536,7 @@ async function executeBatchEvent({
           returnedQtyKg: toDecimal128(fromScaledInt(returnedAddedInt)),
           moisturePct,
           remarks,
-          idempotencyKey: idempotencyKey || null,
+          idempotencyKey: idempotencyKey || undefined,
           operator: userId,
         },
       ],
