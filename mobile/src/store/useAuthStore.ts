@@ -23,9 +23,14 @@ export const useAuthStore = create<AuthState>((set) => ({
       const { data } = await api.post('/auth/login', { email, password });
       await tokenStorage.setTokens(data.data.access_token, data.data.refresh_token);
       const user = data.data.user;
-      set({ user });
       const preferredUnit = typeof user?.unit === 'string' ? user.unit : user?.unit?._id;
-      await useMillStore.getState().loadMills(preferredUnit);
+      try {
+        await useMillStore.getState().loadMills(preferredUnit);
+      } catch (millErr) {
+        await tokenStorage.clear();
+        throw millErr;
+      }
+      set({ user });
     } finally {
       set({ isLoading: false });
     }

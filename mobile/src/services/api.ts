@@ -29,8 +29,8 @@ export const tokenStorage = {
   },
 };
 
-// Timeout raised to 30s to accommodate Render free-tier cold starts (~15-30s).
-export const api = axios.create({ baseURL: API_BASE_URL, timeout: 30000 });
+// Timeout raised to 60s to accommodate Render free-tier cold starts.
+export const api = axios.create({ baseURL: API_BASE_URL, timeout: 60000 });
 
 api.interceptors.request.use(async (config) => {
   const token = await tokenStorage.getAccessToken();

@@ -14,9 +14,18 @@ export default function OperatorDashboard({ navigation }: any) {
   const logout = useAuthStore((s) => s.logout);
   const user = useAuthStore((s) => s.user);
   const selectedMillId = useMillStore((s) => s.selectedMillId);
+  const millsLoading = useMillStore((s) => s.loading);
+  const millsError = useMillStore((s) => s.error);
+  const loadMills = useMillStore((s) => s.loadMills);
 
   const fetchDashboard = useCallback(async () => {
-    if (!selectedMillId) return;
+    if (!selectedMillId) {
+      if (!millsLoading) {
+        setLoading(false);
+        setRefreshing(false);
+      }
+      return;
+    }
     try {
       const res = await api.get(`/dashboard/operator?millId=${selectedMillId}`);
       setData(res.data.data);
@@ -27,7 +36,7 @@ export default function OperatorDashboard({ navigation }: any) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [selectedMillId]);
+  }, [selectedMillId, millsLoading]);
 
   useEffect(() => {
     fetchDashboard();
@@ -35,10 +44,15 @@ export default function OperatorDashboard({ navigation }: any) {
 
   const onRefresh = () => {
     setRefreshing(true);
+    if (!selectedMillId) {
+      const preferredUnit = typeof user?.unit === 'string' ? user.unit : user?.unit?._id;
+      loadMills(preferredUnit).catch(() => {});
+      return;
+    }
     fetchDashboard();
   };
 
-  if (loading && !data) {
+  if ((loading || millsLoading) && !data && !millsError) {
     return (
       <View className="flex-1 items-center justify-center bg-stone-50">
         <ActivityIndicator size="large" color="#F59E0B" />
@@ -72,9 +86,11 @@ export default function OperatorDashboard({ navigation }: any) {
       </View>
 
       <View className="p-6 space-y-5">
-        {error && (
+        {(error || millsError || (!selectedMillId && !millsLoading)) && (
           <View className="bg-red-50 border border-red-200 p-3 rounded-2xl">
-            <Text className="text-red-700 text-xs font-sans">{error}</Text>
+            <Text className="text-red-700 text-xs font-sans">
+              {error || millsError || 'No active mill workflow found on the server.'}
+            </Text>
           </View>
         )}
 

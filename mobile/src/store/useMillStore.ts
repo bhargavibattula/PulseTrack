@@ -6,6 +6,7 @@ interface MillState {
   mills: Mill[];
   selectedMillId: string | null;
   loading: boolean;
+  error: string | null;
   loadMills: (preferredMillId?: string | null) => Promise<void>;
   setSelectedMillId: (millId: string) => void;
   reset: () => void;
@@ -15,9 +16,10 @@ export const useMillStore = create<MillState>((set, get) => ({
   mills: [],
   selectedMillId: null,
   loading: false,
+  error: null,
 
   async loadMills(preferredMillId = null) {
-    set({ loading: true });
+    set({ loading: true, error: null });
     try {
       const res = await api.get('/workflows/mills');
       const mills: Mill[] = res.data.data || [];
@@ -32,7 +34,14 @@ export const useMillStore = create<MillState>((set, get) => ({
         nextId = mills[0]._id;
       }
 
-      set({ mills, selectedMillId: nextId });
+      set({ mills, selectedMillId: nextId, error: null });
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.error?.message ||
+        err?.message ||
+        'Failed to load mill workflows from server.';
+      set({ error: msg });
+      throw err;
     } finally {
       set({ loading: false });
     }
@@ -43,6 +52,6 @@ export const useMillStore = create<MillState>((set, get) => ({
   },
 
   reset() {
-    set({ mills: [], selectedMillId: null, loading: false });
+    set({ mills: [], selectedMillId: null, loading: false, error: null });
   },
 }));
